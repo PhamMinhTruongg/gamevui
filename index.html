@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>Ngẫu nhiên câu hỏi · Bản không cần vòng quay</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        Roboto, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at top left, #fef3c7 0, #e0f2fe 40%, #e5e7eb 100%);
+      padding: 24px;
+    }
+
+    .card-shadow {
+      box-shadow:
+        0 24px 60px rgba(15, 23, 42, 0.22),
+        0 0 0 1px rgba(148, 163, 184, 0.16);
+    }
+
+    .container {
+      max-width: 1100px;
+      width: 100%;
+      background: linear-gradient(145deg, #ffffff 0, #f9fafb 40%, #eef2ff 100%);
+      border-radius: 26px;
+      padding: 26px 32px 30px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .subtitle,
+    .random-caption,
+    .hint,
+    .status {
+      display: none;
+    }
+
+    .ticket.main {
+      box-shadow:
+        0 22px 40px rgba(15, 23, 42, 0.28),
+        0 0 0 1px rgba(248, 250, 252, 0.9);
+    }
+
+    .spin-button {
+      letter-spacing: 0.02em;
+    }
+
+      .container::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at top left, rgba(129, 140, 248, 0.16), transparent 60%),
+        radial-gradient(circle at bottom right, rgba(45, 212, 191, 0.16), transparent 55%);
+      pointer-events: none;
+    }
+
+    .container-inner {
+      position: relative;
+      z-index: 1;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 8px;
+      font-size: 28px;
+      letter-spacing: 0.04em;
+      color: #020617;
+      text-transform: uppercase;
+    }
+
+    .subtitle {
+      text-align: center;
+      font-size: 14px;
+      color: #64748b;
+      margin-bottom: 22px;
+    }
+
+    .subtitle strong {
+      color: #0f172a;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: 26px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 900px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* LEFT SIDE: RANDOM BOX */
+    .random-area {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .random-box {
+      flex: 1;
+      border-radius: 24px;
+      padding: 20px 22px;
+      background: radial-gradient(circle at top, #eef2ff, #e5e7eb);
+      border: 1px solid rgba(148, 163, 184, 0.7);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .random-box::after {
+      content: "";
+      position: absolute;
+      width: 220%;
+      height: 220%;
+      background-image: radial-gradient(circle at 10% 20%, rgba(96, 165, 250, 0.12), transparent 55%),
+        radial-gradient(circle at 80% 80%, rgba(52, 211, 153, 0.14), transparent 55%);
+      opacity: 0.8;
+      pointer-events: none;
+    }
+
+    .random-inner {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+    }
+
+    .ticket-stack {
+      position: relative;
+      width: 220px;
+      height: 130px;
+      margin: 0 auto 18px;
+    }
+
+    .ticket {
+      position: absolute;
+      inset: 0;
+      border-radius: 20px;
+      background: #f9fafb;
+      border: 1px solid rgba(148, 163, 184, 0.75);
+      box-shadow:
+        0 20px 35px rgba(15, 23, 42, 0.2),
+        0 0 0 1px rgba(248, 250, 252, 0.85);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 26px;
+      color: #111827;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      background-image: linear-gradient(135deg, #eef2ff, #ffffff);
+      transition:
+        transform 0.25s ease,
+        box-shadow 0.25s ease;
+    }
+
+    .ticket.back-1 {
+      transform: translate(10px, 12px) scale(0.96);
+      opacity: 0.75;
+    }
+
+    .ticket.back-2 {
+      transform: translate(-10px, 18px) scale(0.93);
+      opacity: 0.6;
+    }
+
+    .ticket.main {
+      z-index: 3;
+    }
+
+    .ticket.shake {
+      animation: shake 0.5s ease-in-out;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      20% { transform: translate(-6px, 2px) rotate(-1.5deg); }
+      40% { transform: translate(5px, -3px) rotate(1.5deg); }
+      60% { transform: translate(-4px, 2px) rotate(-1deg); }
+      80% { transform: translate(3px, -1px) rotate(1deg); }
+    }
+
+    .ticket-label {
+      font-size: 32px;
+    }
+
+    .random-caption {
+      font-size: 14px;
+      color: #4b5563;
+      margin-bottom: 16px;
+    }
+
+    .random-caption strong {
+      color: #111827;
+    }
+
+    .spin-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 26px;
+      border-radius: 999px;
+      background: radial-gradient(circle at top left, #4ade80, #16a34a);
+      border: none;
+      color: #f9fafb;
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+      box-shadow:
+        0 14px 26px rgba(22, 163, 74, 0.65),
+        0 0 0 1px rgba(22, 163, 74, 0.5);
+      transition:
+        transform 0.09s ease,
+        box-shadow 0.09s ease,
+        filter 0.15s ease,
+        opacity 0.15s ease;
+    }
+
+    .spin-button span {
+      font-size: 18px;
+    }
+
+    .spin-button:hover {
+      filter: brightness(1.04);
+    }
+
+    .spin-button:active {
+      transform: translateY(1px) scale(0.985);
+      box-shadow:
+        0 7px 16px rgba(22, 163, 74, 0.75),
+        0 0 0 1px rgba(22, 163, 74, 0.6);
+    }
+
+    .spin-button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      box-shadow: none;
+      filter: grayscale(0.2);
+    }
+
+    .status {
+      margin-top: 8px;
+      font-size: 14px;
+      color: #475569;
+      text-align: center;
+      min-height: 22px;
+    }
+
+    .status strong {
+      color: #0f172a;
+    }
+
+    .hint {
+      margin-top: 4px;
+      font-size: 12px;
+      color: #9ca3af;
+      text-align: center;
+    }
+
+    /* RIGHT: QUESTION + LIST */
+    .right-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .question-card {
+      background: rgba(248, 250, 252, 0.95);
+      border-radius: 18px;
+      padding: 16px 18px 18px;
+      border: 1px solid rgba(148, 163, 184, 0.6);
+      max-height: 340px;
+      display: flex;
+      flex-direction: column;
+      backdrop-filter: blur(4px);
+    }
+
+    .question-card.hidden {
+      display: none;
+    }
+
+    .question-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: #020617;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid #c4b5fd;
+      background: #ede9fe;
+      color: #4c1d95;
+    }
+
+    .question-body {
+      font-size: 14px;
+      color: #111827;
+      line-height: 1.6;
+      padding-right: 4px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .question-body::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .question-body::-webkit-scrollbar-track {
+      background: #e5e7eb;
+      border-radius: 10px;
+    }
+
+    .question-body::-webkit-scrollbar-thumb {
+      background: #9ca3af;
+      border-radius: 10px;
+    }
+
+    .card-actions {
+      margin-top: 10px;
+      text-align: right;
+    }
+
+    .btn-secondary {
+      padding: 7px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(129, 140, 248, 0.7);
+      background: #ffffff;
+      font-size: 13px;
+      cursor: pointer;
+      color: #1d4ed8;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 4px 10px rgba(148, 163, 184, 0.6);
+      transition:
+        background 0.18s ease,
+        transform 0.07s ease,
+        box-shadow 0.07s ease;
+    }
+
+    .btn-secondary:hover {
+      background: #eff6ff;
+    }
+
+    .btn-secondary:active {
+      transform: translateY(1px);
+      box-shadow: 0 2px 6px rgba(148, 163, 184, 0.85);
+    }
+
+    .question-list-card {
+      border-radius: 16px;
+      border: 1px dashed rgba(129, 140, 248, 0.75);
+      padding: 13px 14px 10px;
+      background: rgba(248, 250, 252, 0.95);
+    }
+
+    .question-list-card h3 {
+      font-size: 15px;
+      margin-bottom: 8px;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .question-list-card h3 span.icon {
+      font-size: 16px;
+    }
+
+    .question-list {
+      list-style: none;
+      font-size: 13px;
+      color: #475569;
+    }
+
+    .question-list li {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      align-items: center;
+      padding: 4px 0;
+      border-bottom: 1px dotted #e5e7eb;
+    }
+
+    .question-list li:last-child {
+      border-bottom: none;
+    }
+
+    .badge {
+      justify-self: end;
+      font-size: 11px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      border: 1px solid #bbf7d0;
+      background: #dcfce7;
+      color: #166534;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .badge.used {
+      border-color: #e5e7eb;
+      background: #f3f4f6;
+      color: #6b7280;
+    }
+
+    .badge .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: currentColor;
+    }
+
+    .progress {
+      margin-top: 4px;
+      font-size: 11px;
+      color: #6b7280;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .progress-bar {
+      flex: 1;
+      height: 6px;
+      border-radius: 999px;
+      background: #e5e7eb;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0;
+      background: linear-gradient(90deg, #22c55e, #14b8a6);
+      border-radius: inherit;
+      transition: width 0.25s ease-out;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .status-info {
+      margin-top: 4px;
+      font-size: 12px;
+      color: #9ca3af;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="container card-shadow">
+    <div class="container-inner">
+      <h1>Vòng câu hỏi ngẫu nhiên</h1>
+      <div class="subtitle">
+        Bấm nút để hệ thống chọn <strong>ngẫu nhiên 1 trong 5 câu</strong>. Mỗi câu chỉ được sử dụng một lần.
+      </div>
+
+      <div class="layout">
+        <!-- LEFT: RANDOM BOX -->
+        <div class="random-area">
+          <div class="random-box card-shadow">
+            <div class="random-inner">
+              <div class="ticket-stack">
+                <div class="ticket back-2"></div>
+                <div class="ticket back-1"></div>
+                <div class="ticket main" id="mainTicket">
+                  <span class="ticket-label" id="ticketLabel">?</span>
+                </div>
+              </div>
+              <div class="random-caption">
+                Hệ thống sẽ rút ngẫu nhiên một <strong>thẻ câu hỏi</strong> chưa dùng.
+              </div>
+              <button class="spin-button" id="drawButton">
+                <span>🎴</span> Rút câu hỏi
+              </button>
+              <div class="status" id="status"></div>
+              <div class="hint">
+                Khi đủ 5 câu, nút rút sẽ tự khóa. Muốn chơi lại, hãy tải lại trang.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT: QUESTION + LIST -->
+        <div class="right-panel">
+          <div class="question-card hidden" id="questionCard">
+            <div class="question-title">
+              <span id="questionTitle"></span>
+              <span class="pill">Nội dung câu hỏi</span>
+            </div>
+            <div class="question-body" id="questionText"></div>
+            <div class="card-actions">
+              <button class="btn-secondary" id="backButton">
+                ⏪ Ẩn câu hỏi, tiếp tục rút
+              </button>
+            </div>
+          </div>
+
+          <div class="question-list-card">
+            <h3>
+              <span class="icon">📋</span>
+              Trạng thái 5 câu hỏi
+            </h3>
+            <ul class="question-list" id="questionList"></ul>
+            <div class="progress">
+              <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+              </div>
+              <span id="progressText">0 / 5 đã rút</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const questions = [
+      {
+        id: 1,
+        link: "https://docs.google.com/document/d/1QPkGc9PZrEHsBGotKWV97O_-lkfkoII_/edit?usp=sharing&ouid=110986557246155416383&rtpof=true&sd=true",
+        title: "Câu 1",
+        text: "Từ bảng từ vựng ban đầu, giáo viên cần thêm tự động IPA cho những từ còn thiếu, sau đó bỏ đồng loạt IPA để chỉ giữ từ tiếng Anh và cho đọc nhanh, đọc tự động toàn bộ danh sách này trong khoảng vài chục giây đến một phút rưỡi, trước khi tạo ra một bài tập thử thách như cách học từ vựng truyền thống. Từ những từ vựng đó, chọn ngẫu nhiên khoảng 30–40% số từ và đục lỗ các chữ cái bên trong để người học phát hiện ngay lập tức đó là những từ gì dựa trên các từ đã được cung cấp phía trên, vốn là những từ trọng điểm quan trọng và dễ bị sai sót."
+      },
+      {
+        id: 2,
+        link: "https://docs.google.com/document/d/1keMx_DVNsySP5A2EjZ87Aecr_hwgeYnC/edit?usp=sharing&ouid=110986557246155416383&rtpof=true&sd=true",
+        title: "Câu 2",
+        text: "Ở phần ngữ pháp của bài học, chẳng hạn như khi đề cập đến hiện tại hoàn thành và quá khứ đơn, giáo viên cần tạo ra các tình huống tự do hoặc đa dạng có sự lặp lại theo một quy luật để người học tự phát hiện quy luật trùng lặp đó, rồi biến thể các nội dung ban đầu thành dạng điền vào chỗ trống, để người học điền thông tin và ngay lập tức có bài sửa cùng phần đọc tiếng Anh kèm theo để khẳng định nội dung."
+      },
+      {
+        id: 3,
+        link: "https://docs.google.com/document/d/1-zwFuY_SR1k9ZhhzHsW2qso6hSyXziR0/edit?usp=sharing&ouid=110986557246155416383&rtpof=true&sd=true",
+        title: "Câu 3",
+        text: "Từ các bài tập trong bài học giáo viên phải kiểm chứng mức độ tương đồng và mức độ dốc chuyển đổi của độ khó để tinh chỉnh theo sự cá thể hóa; với lớp giỏi chuyên sâu thì các câu cùng dạng lặp lại sẽ ít nhưng độ dốc khó tăng mạnh, hình thức thay đổi đa dạng, câu trùng lặp được tinh giản hoặc biến thể thành câu khác để số lượng giảm nhưng nội dung đa dạng hơn và độ khó dốc đứng nhằm giảm độ ì tâm lý khi làm nhiều câu hỏi mà độ khó không thay đổi rõ rệt."
+      },
+      {
+        id: 4,
+        link: "https://docs.google.com/document/d/1rGRid4PxZxlkkQyDWuWiTHbB2SKiFkhH/edit?usp=sharing&ouid=110986557246155416383&rtpof=true&sd=true",
+        title: "Câu 4",
+        text: "Dựa trên toàn bộ nội dung bài học giáo viên cần thiết lập quy trình đối sánh để tích hợp một bài có cấp độ tương đương IELTS, TOEFL iBT hoặc đề học sinh giỏi/Olympic ở cuối bài nhằm giúp học sinh trải nghiệm mức độ thi thực tế."
+      },
+      {
+        id: 5,
+        link: "https://docs.google.com/document/d/1GxYinySECzbmsHn87AdHadiUeyynX_E0/edit?usp=sharing&ouid=110986557246155416383&rtpof=true&sd=true",
+        title: "Câu 5",
+        text: "Giáo viên chuyển toàn bộ nội dung thành sơ đồ hóa tư duy hoặc xây dựng thành truyện tranh có hình ảnh, âm thanh hoặc caption động để hỗ trợ việc ôn tập nhanh gọn, đa dạng, linh hoạt và giúp người học thấy toàn cảnh nội dung kèm theo giọng đọc hay video minh chứng."
+      }
+    ];
+
+    const drawButton = document.getElementById("drawButton");
+    const statusBox = document.getElementById("status");
+    const questionCard = document.getElementById("questionCard");
+    const questionTitle = document.getElementById("questionTitle");
+    const questionText = document.getElementById("questionText");
+    const backButton = document.getElementById("backButton");
+    const questionList = document.getElementById("questionList");
+    const progressFill = document.getElementById("progressFill");
+    const progressText = document.getElementById("progressText");
+    const mainTicket = document.getElementById("mainTicket");
+    const ticketLabel = document.getElementById("ticketLabel");
+
+    const usedIds = new Set();
+
+    
+    function renderQuestionList() {
+      questionList.innerHTML = "";
+      questions.forEach((q) => {
+        const li = document.createElement("li");
+
+        const titleSpan = document.createElement("span");
+        titleSpan.textContent = q.title;
+
+        const rightBox = document.createElement("div");
+        rightBox.className = "question-right";
+
+        const badge = document.createElement("span");
+        badge.className = "badge";
+        const dot = document.createElement("span");
+        dot.className = "dot";
+        badge.appendChild(dot);
+
+        const textNode = document.createTextNode(
+          usedIds.has(q.id) ? "Đã dùng" : "Chưa rút"
+        );
+        badge.appendChild(textNode);
+
+        if (usedIds.has(q.id)) {
+          badge.classList.add("used");
+
+          const reviewBtn = document.createElement("button");
+          reviewBtn.className = "review-link";
+          reviewBtn.textContent = "Xem lại câu hỏi";
+          reviewBtn.addEventListener("click", () => {
+            showQuestion(q.id);
+            statusBox.innerHTML =
+              "Đang xem lại: <strong>" + q.title + "</strong>.";
+          });
+          rightBox.appendChild(reviewBtn);
+        }
+
+        rightBox.appendChild(badge);
+
+        li.appendChild(titleSpan);
+        li.appendChild(rightBox);
+        questionList.appendChild(li);
+      });
+
+      const usedCount = usedIds.size;
+      const percent = (usedCount / questions.length) * 100;
+      progressFill.style.width = percent + "%";
+      progressText.textContent = usedCount + " / " + questions.length + " đã rút";
+    }
+
+
+    function showQuestion(questionId) {
+      const q = questions.find((x) => x.id === questionId);
+      if (!q) return;
+      questionTitle.textContent = q.title;
+      // Xóa nội dung cũ và thêm lại text + (Link data)
+      questionText.innerHTML = "";
+      const textNode = document.createTextNode(q.text + " ");
+      const linkEl = document.createElement("a");
+      linkEl.href = q.link;
+      linkEl.target = "_blank";
+      linkEl.textContent = "(Link data)";
+      questionText.appendChild(textNode);
+      questionText.appendChild(linkEl);
+      questionCard.classList.remove("hidden");
+    
+    }
+
+    backButton.addEventListener("click", () => {
+      questionCard.classList.add("hidden");
+      statusBox.innerHTML =
+        "Bạn có thể bấm <strong>Rút câu hỏi</strong> để lấy tiếp câu mới.";
+    });
+
+    function getRemainingIds() {
+      return questions.map((q) => q.id).filter((id) => !usedIds.has(id));
+    }
+
+    renderQuestionList();
+
+    drawButton.addEventListener("click", () => {
+      const remaining = getRemainingIds();
+
+      if (remaining.length === 0) {
+        statusBox.innerHTML =
+          "<strong>Đã dùng đủ 5 câu hỏi.</strong> Tải lại trang nếu muốn chơi lại.";
+        drawButton.disabled = true;
+        return;
+      }
+
+      drawButton.disabled = true;
+      statusBox.textContent = "Đang rút thẻ...";
+
+      // hiệu ứng lắc nhẹ tấm thẻ
+      mainTicket.classList.remove("shake");
+      void mainTicket.offsetWidth; // reset animation
+      mainTicket.classList.add("shake");
+
+      // random ID
+      const randomIndex = Math.floor(Math.random() * remaining.length);
+      const selectedId = remaining[randomIndex];
+
+      setTimeout(() => {
+        usedIds.add(selectedId);
+        renderQuestionList();
+
+        const selectedQuestion = questions.find((q) => q.id === selectedId);
+        ticketLabel.textContent = selectedQuestion.title.toUpperCase();
+        statusBox.innerHTML =
+          "Hệ thống đã rút: <strong>" +
+          selectedQuestion.title +
+          "</strong>. Nội dung câu hỏi đang hiển thị bên phải.";
+
+        showQuestion(selectedId);
+
+        if (usedIds.size === questions.length) {
+          drawButton.disabled = true;
+          statusBox.innerHTML +=
+            "<br><strong>Đã dùng đủ 5 câu hỏi.</strong> Nếu muốn chơi lại, hãy tải lại trang.";
+        } else {
+          drawButton.disabled = false;
+        }
+      }, 700);
+    });
+  </script>
+</body>
+</html>
